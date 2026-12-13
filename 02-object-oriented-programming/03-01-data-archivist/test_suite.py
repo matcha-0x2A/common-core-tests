@@ -330,6 +330,29 @@ class TestEx0AncientText(unittest.TestCase):
             f"Une erreur explicite doit être affichée. Reçu:\n{out + err}"
         )
 
+    def test_ex0_empty_file(self):
+        """Vérifie la lecture d'un fichier vide sans crash."""
+        if not self.script_path:
+            self.skipTest("ex0 introuvable")
+        self.assertTrue(
+            os.path.isfile(TEST_EMPTY_FILE),
+            f"Fichier de test introuvable: {TEST_EMPTY_FILE}"
+        )
+
+        out, err, code = run_script(
+            self.script_path,
+            argv=[TEST_EMPTY_FILE],
+            cwd=self.temp_dir
+        )
+        self.assertEqual(
+            code, 0, f"Code de retour non nul. Reçu:\n{out + err}"
+        )
+        self.assertIn(
+            "closed",
+            (out + err).lower(),
+            "La fermeture du fichier vide doit être signalée"
+        )
+
 
 class TestEx1ArchiveCreation(unittest.TestCase):
     """Tests fonctionnels pour ex1: ft_archive_creation."""
@@ -394,8 +417,14 @@ class TestEx1ArchiveCreation(unittest.TestCase):
         )
         with open(saved_path, "r", encoding="utf-8") as f:
             content = f.read()
-        self.assertIn("#", content,
-                      "Le contenu sauvegardé doit contenir les modifications")
+        lines = content.splitlines()
+        self.assertGreater(len(lines), 0,
+                           "Le fichier sauvegardé ne doit pas être vide")
+        for line in lines:
+            self.assertTrue(
+                line.endswith("#"),
+                f"Chaque ligne sauvegardée doit finir par '#'. Reçu: {line!r}"
+            )
 
     def test_ex1_cancel_save_when_empty_filename(self):
         """Vérifie l'annulation de la sauvegarde sur nom vide."""
@@ -512,6 +541,38 @@ class TestEx2StreamManagement(unittest.TestCase):
             os.path.isfile(saved_file),
             f"Le fichier stream {saved_file} doit avoir été créé"
         )
+        with open(saved_file, "r", encoding="utf-8") as f:
+            saved_lines = f.read().splitlines()
+        self.assertGreater(len(saved_lines), 0,
+                           "Le fichier stream ne doit pas être vide")
+        for line in saved_lines:
+            self.assertTrue(
+                line.endswith("#"),
+                f"Chaque ligne stream doit finir par '#'. Reçu: {line!r}"
+            )
+
+    def test_ex2_stderr_on_write_error(self):
+        """Vérifie la redirection stderr en cas d'échec d'écriture."""
+        if not self.script_path:
+            self.skipTest("ex2 introuvable")
+
+        # Tenter d'écrire dans un répertoire existant provoque une OSError
+        out, err, _ = run_script(
+            self.script_path,
+            argv=[TEST_FRAGMENT_FILE],
+            stdin_text=f"{self.temp_dir}\n",
+            cwd=self.temp_dir
+        )
+        self.assertIn(
+            "[STDERR]",
+            err,
+            f"L'erreur d'écriture doit aller sur stderr avec [STDERR]: {err}"
+        )
+        self.assertIn(
+            "not saved",
+            (out + err).lower(),
+            "L'échec de sauvegarde doit être signalé"
+        )
 
 
 class TestEx3VaultSecurity(unittest.TestCase):
@@ -627,6 +688,21 @@ class TestEx3VaultSecurity(unittest.TestCase):
         self.assertIsInstance(res, tuple)
         self.assertFalse(res[0],
                          "Une action inconnue doit retourner (False, ...)")
+
+    def test_ex3_write_error_returns_false(self):
+        """Vérifie qu'une erreur d'écriture retourne (False, error_msg)."""
+        func = self._get_secure_archive_func()
+        if func is None:
+            self.skipTest("secure_archive non trouvé")
+
+        # Écrire sur un répertoire existant déclenche une IsADirectoryError
+        res = func(self.temp_dir, 'write', "data")
+        self.assertIsInstance(res, tuple)
+        self.assertEqual(len(res), 2)
+        self.assertFalse(res[0],
+                         "Une écriture invalide doit retourner False")
+        self.assertIsInstance(res[1], str)
+        self.assertTrue(len(res[1]) > 0)
 
 
 if __name__ == '__main__':
