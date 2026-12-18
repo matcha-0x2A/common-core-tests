@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Runner for 02-object-oriented-programming / 02-garden-guardian
+# Runner for 02-object-oriented-programming / 02-garden-guardian (Flake8 + Mypy)
 # Usage:
-#   ./test-02-garden-guardian.sh [/path/to/02-garden-guardian]
+#   ./test-02-garden-guardian.sh [/path/to/02-garden-guardian] [--strict]
 # ==============================================================================
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REAL_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${REAL_SCRIPT}")" && pwd)"
 SUBJECT="02-garden-guardian"
 TARGET=""
+STRICT=0
 
 for arg in "$@"; do
-    TARGET="$(cd "$arg" 2>/dev/null && pwd || echo "$arg")"
+    case "$arg" in
+        --strict)
+            STRICT=1
+            ;;
+        *)
+            if [ -d "$arg" ]; then
+                TARGET="$(cd "$arg" 2>/dev/null && pwd || echo "$arg")"
+            fi
+            ;;
+    esac
 done
 
 if [ -z "$TARGET" ]; then
@@ -24,16 +35,15 @@ fi
 
 if [ -z "$TARGET" ] || [ ! -d "$TARGET" ]; then
     echo "❌ Erreur: Répertoire cible pour ${SUBJECT} introuvable."
-    echo "Usage: $0 [/chemin/vers/${SUBJECT}]"
+    echo "Usage: $0 [/chemin/vers/${SUBJECT}] [--strict]"
     exit 1
 fi
 
 echo "================================================="
-echo "  TEST SUITE: ${SUBJECT}"
+echo "  CHECK SUITE: ${SUBJECT}"
 echo "  Target: ${TARGET}"
 echo "================================================="
 
-# 1. Vérification Flake8
 echo ""
 echo "--- 🔍 Étape 1 : Vérification Flake8 ---"
 FLAKE8_BIN=$(command -v flake8 || echo "${HOME}/.local/bin/flake8")
@@ -44,24 +54,21 @@ else
     echo "⚠️ Flake8 non trouvé, étape ignorée."
 fi
 
-# 2. Exécution des tests unitaires Pytest / Python
 echo ""
-echo "--- 🧪 Étape 2 : Tests unitaires Python ---"
-TESTS_DIR="${SCRIPT_DIR}/${SUBJECT}"
-export PYTHONPATH="${TARGET}:${PYTHONPATH}"
-
-PYTEST_BIN=$(command -v pytest || echo "${HOME}/.local/bin/pytest")
-if [ -d "${TESTS_DIR}" ]; then
-    if [ -x "${PYTEST_BIN}" ] || command -v "${PYTEST_BIN}" &>/dev/null; then
-        "${PYTEST_BIN}" -v "${TESTS_DIR}" --import-mode=importlib
-    else
-        python3 -m unittest discover -s "${TESTS_DIR}" -v
+echo "--- 🔎 Étape 2 : Vérification Mypy ($( [ "$STRICT" -eq 1 ] && echo 'strict' || echo 'standard' )) ---"
+MYPY_BIN=$(command -v mypy || echo "${HOME}/.local/bin/mypy")
+if [ -x "${MYPY_BIN}" ] || command -v "${MYPY_BIN}" &>/dev/null; then
+    MYPY_ARGS=("--cache-dir=/tmp/.mypy_cache")
+    if [ "$STRICT" -eq 1 ]; then
+        MYPY_ARGS+=("--strict")
     fi
+    "${MYPY_BIN}" "${MYPY_ARGS[@]}" "${TARGET}"
+    echo "✅ Mypy: 100% Conforme (0 erreur)"
 else
-    echo "ℹ️ Aucune suite de test unitaire définie pour ${SUBJECT}."
+    echo "⚠️ Mypy non trouvé, étape ignorée."
 fi
 
 echo ""
 echo "================================================="
-echo "✅ TOUS LES TESTS POUR ${SUBJECT} SONT VALIDÉS !"
+echo "✅ VALIDATION FLAKE8 + MYPY POUR ${SUBJECT} RÉUSSIE !"
 echo "================================================="

@@ -353,6 +353,51 @@ class TestEx0AncientText(unittest.TestCase):
             "La fermeture du fichier vide doit être signalée"
         )
 
+    def test_ex0_binary_corrupted_file(self):
+        """Vérifie la gestion d'un fichier binaire / non-UTF-8 sans crash."""
+        if not self.script_path:
+            self.skipTest("ex0 introuvable")
+        corrupt_file = os.path.join(self.temp_dir, "corrupt.bin")
+        with open(corrupt_file, "wb") as f:
+            f.write(b"\xff\xfe\x00\x80\x81")
+
+        out, err, code = run_script(
+            self.script_path,
+            argv=[corrupt_file],
+            cwd=self.temp_dir
+        )
+        self.assertEqual(
+            code, 0, f"Code de retour non nul. Reçu:\n{out + err}"
+        )
+        self.assertIn(
+            "error",
+            (out + err).lower(),
+            f"Une erreur de décodage doit être signalée. Reçu:\n{out + err}"
+        )
+        self.assertIn(
+            "closed",
+            (out + err).lower(),
+            "Le fichier corrompu doit tout de même être fermé"
+        )
+
+    def test_ex0_directory_path_handling(self):
+        """Vérifie la gestion d'un répertoire passé à la place d'un fichier."""
+        if not self.script_path:
+            self.skipTest("ex0 introuvable")
+        out, err, code = run_script(
+            self.script_path,
+            argv=[self.temp_dir],
+            cwd=self.temp_dir
+        )
+        self.assertEqual(
+            code, 0, f"Code de retour non nul. Reçu:\n{out + err}"
+        )
+        self.assertIn(
+            "error",
+            (out + err).lower(),
+            f"Une erreur doit être affichée pour un dossier. Reçu:\n{out + err}"
+        )
+
 
 class TestEx1ArchiveCreation(unittest.TestCase):
     """Tests fonctionnels pour ex1: ft_archive_creation."""
@@ -701,6 +746,36 @@ class TestEx3VaultSecurity(unittest.TestCase):
         self.assertEqual(len(res), 2)
         self.assertFalse(res[0],
                          "Une écriture invalide doit retourner False")
+        self.assertIsInstance(res[1], str)
+        self.assertTrue(len(res[1]) > 0)
+
+    def test_ex3_read_empty_file(self):
+        """Vérifie la lecture d'un fichier vide -> (True, '')."""
+        func = self._get_secure_archive_func()
+        if func is None:
+            self.skipTest("secure_archive non trouvé")
+
+        empty_path = os.path.join(self.temp_dir, "empty_vault.txt")
+        with open(empty_path, "w", encoding="utf-8"):
+            pass
+
+        res = func(empty_path, "read")
+        self.assertEqual(res, (True, ""))
+
+    def test_ex3_read_binary_corrupted_file(self):
+        """Vérifie la lecture d'un fichier binaire -> (False, error_msg)."""
+        func = self._get_secure_archive_func()
+        if func is None:
+            self.skipTest("secure_archive non trouvé")
+
+        corrupt_path = os.path.join(self.temp_dir, "corrupt.bin")
+        with open(corrupt_path, "wb") as f:
+            f.write(b"\xff\xfe\x00\x80\x81")
+
+        res = func(corrupt_path, "read")
+        self.assertIsInstance(res, tuple)
+        self.assertEqual(len(res), 2)
+        self.assertFalse(res[0])
         self.assertIsInstance(res[1], str)
         self.assertTrue(len(res[1]) > 0)
 
