@@ -10,13 +10,13 @@ Chaque projet de la filière dispose d'une suite de validation de conformité de
 
 | Module | Description & Objectifs | Statut | Runner associé |
 | :--- | :--- | :---: | :--- |
-| **`00-growing-code`** | Fondations Python : types, fonctions, boucles, formatting, structures de base (`ex0` à `ex7`) | ✅ **Validé** | `test-00-growing-code.sh` & `test-00-growing-code-main.sh` |
-| **`01-code-cultivation`** | Modularité, packaging, gestion des exceptions et conventions | ⏳ *En cours* | `test-01-code-cultivation.sh` |
-| **`02-garden-guardian`** | Classes, encapsulation, héritage, polymorphisme | ⏳ *En cours* | `test-02-garden-guardian.sh` |
-| **`03-00-data-quest`** | Manipulation de données, parsing et structures adaptées | ⏳ *En cours* | `test-03-00-data-quest.sh` |
-| **`03-01-data-archivist`** | Persistance, sérialisation et flux de données (`ex0` à `ex3`) — validé sur archive réelle | ✅ **Validé** | `test-03-01-data-archivist.sh` & `test-03-01-data-archivist-main.sh` |
-| **`03-02-nexus`** | Architecture réseau & communication inter-composants | ⏳ *En cours* | `test-03-02-nexus.sh` |
-| **`03-03-the-codex`** | Métaprogrammation et réflexivité | ⏳ *En cours* | `test-03-03-the-codex.sh` |
+| **`00-growing-code`** | Fondations Python : types, fonctions, boucles, formatting (`ex0` à `ex7`) - Flake8 + Mypy | ✅ **Validé** | `test-00-growing-code.sh [--strict]` |
+| **`01-code-cultivation`** | Modularité, classes de base, exceptions (`ex0` à `ex6`) - Flake8 + Mypy | ✅ **Validé** | `test-01-code-cultivation.sh [--strict]` |
+| **`02-garden-guardian`** | Classes, encapsulation, héritage, gestion d'erreurs - Flake8 + Mypy | ✅ **Validé** | `test-02-garden-guardian.sh [--strict]` |
+| **`03-00-data-quest`** | Collections, slicing, générateurs & comprehensions (`ex0` à `ex6`) | ✅ **Validé** | `test-03-00-data-quest.sh [--strict]` |
+| **`03-01-data-archivist`** | Persistance, flux standards & `with` (`ex0` à `ex3`) - validé sur archive réelle | ✅ **Validé** | `test-03-01-data-archivist.sh [--with-main] [--strict]` |
+| **`03-02-nexus`** | ABC, polymorphisme, `Protocol` & plugins (`ex0` à `ex2`) | ✅ **Validé** | `test-03-02-nexus.sh [--strict]` |
+| **`03-03-the-codex`** | Packages Python, imports relatifs & dépendances circulaires | ✅ **Validé** | `test-03-03-the-codex.sh [--strict]` |
 | **`04-00-datadeck`** | Structures de données avancées | ⏳ *En cours* | `test-04-00-datadeck.sh` |
 | **`04-01-the-matrix`** | Calcul matriciel et modélisation orientée objet | ⏳ *En cours* | `test-04-01-the-matrix.sh` |
 | **`04-02-cosmic-data`** | Traitement & pipelines de données complexes | ⏳ *En cours* | `test-04-02-cosmic-data.sh` |
@@ -40,8 +40,12 @@ Chaque projet de la filière dispose d'une suite de validation de conformité de
 
 1. **Validation Flake8** :
    - Vérifie la conformité PEP 8 et l'absence d'erreurs de syntaxe ou variables non utilisées sur tous les fichiers du module (spécifiés dans `dist.files`).
-2. **Suites `unittest` (`test_suite.py`)** :
-   - Tests automatisés des classes, fonctions, valeurs limites et cas d'erreur.
+2. **Validation Mypy (Standard par défaut, `--strict` en option)** :
+   - Vérifie le typage statique (`mypy`) sur tout le module.
+   - **Mode standard** (par défaut) : les sujets n'imposent pas `--strict`.
+   - **Mode `--strict`** : activable via l'option `--strict` sur chaque runner (`./test-*.sh --strict`). En **WDR (Wet Dress Rehearsal)**, le mode `--strict` est systématiquement utilisé.
+3. **Suites `unittest` (`test_suite.py`)** *(à partir de `03-00-data-quest`)* :
+   - Tests automatisés des classes, fonctions, valeurs limites et cas d'erreur (`00` à `02` exécutent uniquement Flake8 + Mypy).
 3. **Contrôle statique des contraintes du sujet (AST)** :
    - Analyse syntaxique de l'arbre syntaxique abstrait (AST) pour faire respecter les règles strictes des sujets 42 :
      - **`03-01-data-archivist`** :
