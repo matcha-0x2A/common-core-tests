@@ -23,7 +23,8 @@ for arg in "$@"; do
 done
 
 if [ -z "$TARGET" ]; then
-    if [ "$PWD" != "$SCRIPT_DIR" ] && [ -f "${PWD}/Makefile" ]; then
+    if [ "$PWD" != "$ROOT_DIR" ] && [ "$PWD" != "$SCRIPT_DIR" ] && [ "$PWD" != "${SCRIPT_DIR}/01-00-printf" ] \
+       && find "$PWD" -maxdepth 2 -type f -name "*.c" -not -path '*/.*' -print -quit | grep -q .; then
         TARGET="${PWD}"
     elif [ -d "${SCRIPT_DIR}/../../programming-fundamentals/01-00-printf" ]; then
         TARGET="$(cd "${SCRIPT_DIR}/../../programming-fundamentals/01-00-printf" && pwd)"
@@ -40,9 +41,8 @@ if [ -z "$TARGET" ] || [ ! -d "$TARGET" ]; then
     exit 1
 fi
 
-if [ ! -f "$TARGET/Makefile" ]; then
-    echo "❌ Erreur: Aucun Makefile trouvé dans '$TARGET'."
-    echo "   ft_printf requiert un Makefile conforme aux consignes 42."
+if ! find "$TARGET" -type f -name "*.c" -not -name "main.c" -not -path '*/.*' -print -quit | grep -q .; then
+    echo "❌ Erreur: Aucun fichier .c trouvé dans '$TARGET'."
     exit 1
 fi
 

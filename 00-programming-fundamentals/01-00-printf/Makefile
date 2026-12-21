@@ -4,10 +4,14 @@ CFLAGS = -Wall -Wextra -Werror
 export CCACHE_DISABLE ?= 1
 
 PRINTF_DIR ?= $(shell [ -d "../../../programming-fundamentals/01-00-printf" ] && echo "$$(cd ../../../programming-fundamentals/01-00-printf && pwd)" || echo "$$(cd ../../../libftprintf 2>/dev/null && pwd || echo ../../../libftprintf)")
-LIBFTPRINTF = $(PRINTF_DIR)/libftprintf.a
 
-SRCS = printf_tests.c
-DEPS = $(wildcard *.h) $(wildcard $(PRINTF_DIR)/*.h)
+CANDIDATE_SRCS = $(shell find $(PRINTF_DIR) -type f -name "*.c" -not -name "main.c" -not -path '*/.*' 2>/dev/null)
+CANDIDATE_HDRS = $(shell find $(PRINTF_DIR) -type f -name "*.h" -not -path '*/.*' 2>/dev/null)
+CANDIDATE_INC_DIRS = $(sort $(dir $(CANDIDATE_HDRS)))
+CANDIDATE_INCLUDES = $(addprefix -I,$(CANDIDATE_INC_DIRS))
+
+SRCS = printf_tests.c $(CANDIDATE_SRCS)
+DEPS = $(wildcard *.h) $(CANDIDATE_HDRS)
 
 all: $(NAME)
 	@if [ -f "$(PRINTF_DIR)/.wip" ]; then \
@@ -17,13 +21,12 @@ all: $(NAME)
 		./$(NAME); \
 	fi
 
-$(NAME): $(LIBFTPRINTF) $(SRCS) $(DEPS)
-	@$(CC) $(CFLAGS) $(SRCS) $(LIBFTPRINTF) -I$(PRINTF_DIR) -I. -o $(NAME)
-
-$(LIBFTPRINTF): FORCE
-	@$(MAKE) -C $(PRINTF_DIR)
-
-FORCE:
+$(NAME): $(SRCS) $(DEPS)
+	@if [ -z "$(CANDIDATE_SRCS)" ]; then \
+		echo "❌ Erreur: Aucun fichier .c trouvé dans '$(PRINTF_DIR)'"; \
+		exit 1; \
+	fi
+	@$(CC) $(CFLAGS) $(SRCS) -I$(PRINTF_DIR) $(CANDIDATE_INCLUDES) -I. -o $(NAME)
 
 valgrind: $(NAME)
 	@if [ -f "$(PRINTF_DIR)/.wip" ]; then \
@@ -40,4 +43,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all valgrind clean fclean re FORCE
+.PHONY: all valgrind clean fclean re
