@@ -8,11 +8,23 @@ import sys
 import unittest
 from unittest.mock import patch
 
-ROOT_DIR = (
-    pathlib.Path(__file__).resolve().parents[3]
-    / "object-oriented-programming"
-    / "03-00-data-quest"
-)
+def _resolve_root_dir() -> pathlib.Path:
+    for entry in sys.path:
+        if entry:
+            candidate = pathlib.Path(entry)
+            if (candidate / "ex0").is_dir():
+                return candidate
+    for parent in pathlib.Path(__file__).resolve().parents:
+        if (parent / "03-00-data-quest" / "ex0").is_dir():
+            return parent / "03-00-data-quest"
+    return (
+        pathlib.Path(__file__).resolve().parents[3]
+        / "object-oriented-programming"
+        / "03-00-data-quest"
+    )
+
+
+ROOT_DIR = _resolve_root_dir()
 
 
 def run_script(rel_path: str, args: list[str] | None = None,
