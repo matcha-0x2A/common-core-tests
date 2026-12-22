@@ -99,14 +99,17 @@ class TestTheCodex(unittest.TestCase):
 
     def test_scripts_succeed(self) -> None:
         expectations = {
-            "ft_alembic.py": [
-                "Fire element created",
-                "Water element created",
-                "Earth element created",
-                "Air element created",
-                "AttributeError",
+            "ft_alembic_0.py": ["Fire element created"],
+            "ft_alembic_1.py": ["Water element created"],
+            "ft_alembic_2.py": ["Earth element created"],
+            "ft_alembic_3.py": ["Air element created"],
+            "ft_alembic_4.py": ["Air element created", "AttributeError"],
+            "ft_alembic_5.py": ["Air element created"],
+            "ft_distillation_0.py": [
+                "Strength potion",
+                "Healing potion",
             ],
-            "ft_distillation.py": [
+            "ft_distillation_1.py": [
                 "Strength potion",
                 "Healing potion",
             ],
