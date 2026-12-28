@@ -15,14 +15,26 @@ jobs:
   test-c-modules:
     name: 🧪 C Test Suites (Programming Fundamentals)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: common-core-tests
     strategy:
       fail-fast: false
       matrix:
         module: [ 00-libft, 01-00-printf, 01-01-getnextline, 02-push-swap ]
 
     steps:
-      - name: Checkout repository
+      - name: Checkout common-core-tests
         uses: actions/checkout@v4
+        with:
+          path: common-core-tests
+
+      - name: Checkout programming-fundamentals
+        uses: actions/checkout@v4
+        with:
+          repository: matcha-0x2A/programming-fundamentals
+          token: ${{ secrets.COMMON_CORE_TOKEN }}
+          path: programming-fundamentals
 
       - name: Installer les dépendances système & Valgrind
         run: |
@@ -42,9 +54,21 @@ jobs:
   test-python-modules:
     name: 🐍 Python Test Suites (Object-Oriented Programming)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: common-core-tests
     steps:
-      - name: Checkout repository
+      - name: Checkout common-core-tests
         uses: actions/checkout@v4
+        with:
+          path: common-core-tests
+
+      - name: Checkout object-oriented-programming
+        uses: actions/checkout@v4
+        with:
+          repository: matcha-0x2A/object-oriented-programming
+          token: ${{ secrets.COMMON_CORE_TOKEN }}
+          path: object-oriented-programming
 
       - name: Installer Python & Flake8
         uses: actions/setup-python@v5
